@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Årskalender med Helligdage</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .year-display {
+            font-size: 3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .year-navigation {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .nav-btn {
+            background: white;
+            color: #667eea;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .month-card {
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .month-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .month-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 3px;
+            margin-bottom: 10px;
+        }
+
+        .weekday, .weeknumber-header {
+            text-align: center;
+            font-weight: bold;
+            color: #666;
+            font-size: 11px;
+        }
+
+        .weeknumber-header {
+            background: #f8f9fa;
+            border-radius: 3px;
+            padding: 2px;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 2px;
+        }
+
+        .weeknumber {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: bold;
+            color: #666;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .day-number {
+            font-weight: 500;
+        }
+
+        .day-indicator {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .day:hover {
+            background: #f0f0f0;
+            transform: scale(1.05);
+        }
+
+        .day.other-month {
+            color: #ccc;
+        }
+
+        .day.today {
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+        }
+
+        .day.weekend {
+            color: #e74c3c;
+        }
+
+        .day.holiday {
+            background: #ffebee;
+            color: #c62828;
+            font-weight: bold;
+        }
+
+        .day.holiday .day-indicator {
+            background: #e74c3c;
+        }
+
+        .day.special-day {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .day.special-day .day-indicator {
+            background: #ff9800;
+        }
+
+        .selected {
+            background: #764ba2 !important;
+            color: white !important;
+        }
+
+        .legend {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .legend-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .legend-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 14px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 1px solid #ddd;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: #333;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            z-index: 1000;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            white-space: nowrap;
+        }
+
+        .tooltip.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .calendar-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .year-display {
+                font-size: 2em;
+            }
+
+            .weekdays, .days-grid {
+                grid-template-columns: repeat(8, 1fr);
+            }
+
+            .weekday, .weeknumber-header {
+                font-size: 10px;
+            }
+
+            .day {
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="year-display" id="currentYear">2024</div>
+            <div class="year-navigation">
+                <button class="nav-btn" onclick="changeYear(-1)">← Forrige år</button>
+                <button class="nav-btn" onclick="goToCurrentYear()">Nuværende år</button>
+                <button class="nav-btn" onclick="changeYear(1)">Næste år →</button>
+            </div>
+        </header>
+
+        <main class="calendar-grid" id="calendarGrid">
+            <!-- Måneder vil blive genereret her -->
+        </main>
+
+        <div class="legend">
+            <div class="legend-title">Forklaring</div>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ffebee;"></div>
+                    <span>Helligdag</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #fff3e0;"></div>
+                    <span>Mærkedag</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #667eea;"></div>
+                    <span>I dag</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f8f9fa;"></div>
+                    <span>Ugenummer</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        const monthNames = [
+            'Januar', 'Februar', 'Marts', 'April', 'Maj', 'Juni',
+            'Juli', 'August', 'September', 'Oktober', 'November', 'December'
+        ];
+
+        const weekdayNames = ['Uge', 'Søn', 'Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør'];
+        
+        let currentYear = new Date().getFullYear();
+        let selectedDate = null;
+
+        // Danske helligdage og mærkedage
+        function getDanishHolidays(year) {
+            const holidays = {};
+            
+            // Faste helligdage
+            holidays['01-01'] = { name: 'Nytårsdag', type: 'holiday' };
+            holidays['12-24'] = { name: 'Juleaften', type: 'holiday' };
+            holidays['12-25'] = { name: '1. Juledag', type: 'holiday' };
+            holidays['12-26'] = { name: '2. Juledag', type: 'holiday' };
+            holidays['12-31'] = { name: 'Nårsaften', type: 'special' };
+            
+            // Bevægelige helligdage (beregnet ud fra påske)
+            const easter = getEasterDate(year);
+            
+            // Påske
+            const palmSunday = new Date(easter);
+            palmSunday.setDate(palmSunday.getDate() - 7);
+            holidays[formatDate(palmSunday)] = { name: 'Palmesøndag', type: 'holiday' };
+            
+            const skærtorsdag = new Date(easter);
+            skærtorsdag.setDate(skærtorsdag.getDate() - 3);
+            holidays[formatDate(skærtorsdag)] = { name: 'Skærtorsdag', type: 'holiday' };
+            
+            const langfredag = new Date(easter);
+            langfredag.setDate(langfredag.getDate() - 2);
+            holidays[formatDate(langfredag)] = { name: 'Langfredag', type: 'holiday' };
+            
+            holidays[formatDate(easter)] = { name: '1. Påskedag', type: 'holiday' };
+            
+            const andenPåskedag = new Date(easter);
+            andenPåskedag.setDate(andenPåskedag.getDate() + 1);
+            holidays[formatDate(andenPåskedag)] = { name: '2. Påskedag', type: 'holiday' };
+            
+            // Store Bededag (fjernet fra 2024, men kan tilføjes igen senere)
+            if (year < 2024) {
+                const storeBededag = new Date(easter);
+                storeBededag.setDate(storeBededag.getDate() + 26);
+                holidays[formatDate(storeBededag)] = { name: 'Store Bededag', type: 'holiday' };
+            }
+            
+            // Kristi Himmelfart
+            const kristiHimmelfart = new Date(easter);
+            kristiHimmelfart.setDate(kristiHimmelfart.getDate() + 39);
+            holidays[formatDate(kristiHimmelfart)] = { name: 'Kristi Himmelfart', type: 'holiday' };
+            
+            // Pinse
+            const pinsedag = new Date(easter);
+            pinsedag.setDate(pinsedag.getDate() + 49);
+            holidays[formatDate(pinsedag)] = { name: '1. Pinsedag', type: 'holiday' };
+            
+            const andenPinsedag = new Date(easter);
+            andenPinsedag.setDate(andenPinsedag.getDate() + 50);
+            holidays[formatDate(andenPinsedag)] = { name: '2. Pinsedag', type: 'holiday' };
+            
+            // Andre mærkedage
+            holidays['01-06'] = { name: 'Hellig Tre Konger', type: 'special' };
+            holidays['02-14'] = { name: 'Valentinsdag', type: 'special' };
+            holidays['03-01'] = { name: 'Forårsjævndøgn', type: 'special' };
+            holidays['04-01'] = { name: '1. April', type: 'special' };
+            holidays['05-01'] = { name: 'Arbejdernes Kampdag', type: 'special' };
+            holidays['06-05'] = { name: 'Grundlovsdag', type: 'special' };
+            holidays['06-21'] = { name: 'Sommersolhverv', type: 'special' };
+            holidays['09-21'] = { name: 'Efterårsjævndøgn', type: 'special' };
+            holidays['10-31'] = { name: 'Halloween', type: 'special' };
+            holidays['11-10'] = { name: 'Mortensaften', type: 'special' };
+            holidays['12-13'] = { name: 'Luciadag', type: 'special' };
+            holidays['12-21'] = { name: 'Vintersolhverv', type: 'special' };
+            
+            return holidays;
+        }
+
+        // Beregn påskedato (Gauss' algoritme)
+        function getEasterDate(year) {
+            const a = year % 19;
+            const b = Math.floor(year / 100);
+            const c = year % 100;
+            const d = Math.floor(b / 4);
+            const e = b % 4;
+            const f = Math.floor((b + 8) / 25);
+            const g = Math.floor((b - f + 1) / 3);
+            const h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4);
+            const k = c % 4;
+            const l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const m = Math.floor((a + 11 * h + 22 * l) / 451);
+            const month = Math.floor((h + l - 7 * m + 114) / 31);
+            const day = ((h + l - 7 * m + 114) % 31) + 1;
+            
+            return new Date(year, month - 1, day);
+        }
+
+        function formatDate(date) {
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${month}-${day}`;
+        }
+
+        function getWeekNumber(date) {
+            const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+            const dayNum = d.getUTCDay() || 7;
+            d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+            return Math.ceil((((d - yearStart) / 86400000) + 1)/7);
+        }
+
+        function createCalendar(year) {
+            const calendarGrid = document.getElementById('calendarGrid');
+            calendarGrid.innerHTML = '';
+
+            const holidays = getDanishHolidays(year);
+
+            for (let month = 0; month < 12; month++) {
+                const monthCard = createMonthCard(year, month, holidays);
+                calendarGrid.appendChild(monthCard);
+            }
+
+            document.getElementById('currentYear').textContent = year;
+        }
+
+        function createMonthCard(year, month, holidays) {
+            const monthCard = document.createElement('div');
+            monthCard.className = 'month-card';
+
+            // Måned header
+            const monthHeader = document.createElement('div');
+            monthHeader.className = 'month-header';
+            monthHeader.innerHTML = `
+                <span>${monthNames[month]}</span>
+                <span style="font-size: 0.8em;">${year}</span>
+            `;
+            monthCard.appendChild(monthHeader);
+
+            // Ugedage
+            const weekdaysDiv = document.createElement('div');
+            weekdaysDiv.className = 'weekdays';
+            weekdayNames.forEach((day, index) => {
+                const weekdayDiv = document.createElement('div');
+                if (index === 0) {
+                    weekdayDiv.className = 'weeknumber-header';
+                } else {
+                    weekdayDiv.className = 'weekday';
+                }
+                weekdayDiv.textContent = day;
+                weekdaysDiv.appendChild(weekdayDiv);
+            });
+            monthCard.appendChild(weekdaysDiv);
+
+            // Dage grid
+            const daysGrid = document.createElement('div');
+            daysGrid.className = 'days-grid';
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+            let currentWeek = null;
+
+            // Tomme pladser før månedens start
+            for (let i = firstDay - 1; i >= 0; i--) {
+                const weeknumberDiv = document.createElement('div');
+                weeknumberDiv.className = 'weeknumber';
+                const prevDate = new Date(year, month - 1, daysInPrevMonth - i);
+                weeknumberDiv.textContent = getWeekNumber(prevDate);
+                daysGrid.appendChild(weeknumberDiv);
+
+                const dayDiv = createDayDiv(daysInPrevMonth - i, true, month, year, holidays);
+                daysGrid.appendChild(dayDiv);
+            }
+
+            // Dage i måneden
+            for (let day = 1; day <= daysInMonth; day++) {
+                const currentDate = new Date(year, month, day);
+                const weekNum = getWeekNumber(currentDate);
+                
+                // Tilføj ugenummer kun én gang pr uge
+                if (currentDate.getDay() === 0 || day === 1) {
+                    const weeknumberDiv = document.createElement('div');
+                    weeknumberDiv.className = 'weeknumber';
+                    weeknumberDiv.textContent = weekNum;
+                    daysGrid.appendChild(weeknumberDiv);
+                } else {
+                    const emptyDiv = document.createElement('div');
+                    daysGrid.appendChild(emptyDiv);
+                }
+
+                const dayDiv = createDayDiv(day, false, month, year, holidays);
+                daysGrid.appendChild(dayDiv);
+            }
+
+            // Tomme pladser efter månedens slutning
+            const totalCells = daysGrid.children.length;
+            const remainingCells = totalCells % 8 === 0 ? 0 : 8 - (totalCells % 8);
+            for (let day = 1; day <= remainingCells; day++) {
+                if (day % 2 === 1) {
+                    const weeknumberDiv = document.createElement('div');
+                    weeknumberDiv.className = 'weeknumber';
+                    const nextDate = new Date(year, month + 1, day);
+                    weeknumberDiv.textContent = getWeekNumber(nextDate);
+                    daysGrid.appendChild(weeknumberDiv);
+                } else {
+                    const dayDiv = createDayDiv(day, true, month, year, holidays);
+                    daysGrid.appendChild(dayDiv);
+                }
+            }
+
+            monthCard.appendChild(daysGrid);
+            return monthCard;
+        }
+
+        function createDayDiv(day, isOtherMonth, month, year, holidays) {
+            const dayDiv = document.createElement('div');
+            dayDiv.className = 'day';
+
+            const dayNumber = document.createElement('div');
+            dayNumber.className = 'day-number';
+            dayNumber.textContent = day;
+            dayDiv.appendChild(dayNumber);
+
+            if (isOtherMonth) {
+                dayDiv.classList.add('other-month');
+            }
+
+            // Tjek om det er weekend
+            const actualMonth = isOtherMonth ? (month < 11 ? month + 1 : 0) : month;
+            const actualYear = isOtherMonth && month === 0 ? year - 1 : (isOtherMonth && month === 11 ? year + 1 : year);
+            const dayIndex = new Date(actualYear, actualMonth, day).getDay();
+            if (dayIndex === 0 || dayIndex === 6) {
+                dayDiv.classList.add('weekend');
+            }
+
+            // Tjek om det er i dag
+            const today = new Date();
+            if (!isOtherMonth && 
+                year === today.getFullYear() && 
+                month === today.getMonth() && 
+                day === today.getDate()) {
+                dayDiv.classList.add('today');
+            }
+
+            // Tjek helligdage og mærkedage
+            const dateKey = formatDate(new Date(actualYear, actualMonth, day));
+            if (holidays[dateKey]) {
+                const holiday = holidays[dateKey];
+                dayDiv.classList.add(holiday.type === 'holiday' ? 'holiday' : 'special-day');
+                
+                // Tilføj indicator prik
+                const indicator = document.createElement('div');
+                indicator.className = 'day-indicator';
+                dayDiv.appendChild(indicator);
+
+                // Tilføj tooltip
+                dayDiv.addEventListener('mouseenter', (e) => showTooltip(e, holiday.name));
+                dayDiv.addEventListener('mouseleave', hideTooltip);
+            }
+
+            // Klik funktion
+            dayDiv.addEventListener('click', function() {
+                if (!isOtherMonth) {
+                    selectDate(actualYear, actualMonth, day, this);
+                }
+            });
+
+            return dayDiv;
+        }
+
+        function showTooltip(event, text) {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.textContent = text;
+            tooltip.style.left = event.pageX + 10 + 'px';
+            tooltip.style.top = event.pageY - 30 + 'px';
+            tooltip.classList.add('show');
+        }
+
+        function hideTooltip() {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.classList.remove('show');
+        }
+
+        function selectDate(year, month, day, element) {
+            // Fjern tidligere valg
+            document.querySelectorAll('.selected').forEach(el => {
+                el.classList.remove('selected');
+            });
+
+            // Tilføj valg til ny dato
+            element.classList.add('selected');
+            selectedDate = new Date(year, month, day);
+            
+            console.log('Valgt dato:', selectedDate.toLocaleDateString('da-DK'));
+        }
+
+        function changeYear(direction) {
+            currentYear += direction;
+            createCalendar(currentYear);
+        }
+
+        function goToCurrentYear() {
+            currentYear = new Date().getFullYear();
+            createCalendar(currentYear);
+        }
+
+        // Initialiser kalenderen
+        createCalendar(currentYear);
+
+        // Automatisk opdatering ved midnat
+        setInterval(() => {
+            const now = new Date();
+            if (now.getHours() === 0 && now.getMinutes() === 0 && now.getSeconds() === 0) {
+                createCalendar(currentYear);
+            }
+        }, 1000);
+    </script>
+</body>
+</html>
