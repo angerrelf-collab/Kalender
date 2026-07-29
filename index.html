@@ -85,9 +85,9 @@
             text-align: center;
             font-weight: bold;
             margin-bottom: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .weekdays {
@@ -448,10 +448,7 @@
             // Måned header
             const monthHeader = document.createElement('div');
             monthHeader.className = 'month-header';
-            monthHeader.innerHTML = `
-                <span>${monthNames[month]}</span>
-                <span style="font-size: 0.8em;">${year}</span>
-            `;
+            monthHeader.innerHTML = `${monthNames[month]} ${year}`;
             monthCard.appendChild(monthHeader);
 
             // Ugedage
