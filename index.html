@@ -85,9 +85,18 @@
             text-align: center;
             font-weight: bold;
             margin-bottom: 10px;
-            white-space: nowrap;
+
+            /* Tillad brydning af langt tekstindhold i to linjer */
+            white-space: normal;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+
+            /* Begræns til 2 linjer med ellipsis hvis det bliver for langt */
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
             overflow: hidden;
-            text-overflow: ellipsis;
+            line-height: 1.1;
         }
 
         .weekdays {
