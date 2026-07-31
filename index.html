@@ -169,6 +169,7 @@
 
         .day.other-month {
             color: #ccc;
+            opacity: 0.85;
         }
 
         .day.today {
@@ -249,12 +250,14 @@
             z-index: 1000;
             pointer-events: none;
             opacity: 0;
-            transition: opacity 0.3s;
+            transition: opacity 0.2s, transform 0.2s;
             white-space: nowrap;
+            transform: translateY(-6px);
         }
 
         .tooltip.show {
             opacity: 1;
+            transform: translateY(0);
         }
 
         @media (max-width: 768px) {
@@ -340,7 +343,7 @@
             holidays['12-24'] = { name: 'Juleaften', type: 'holiday' };
             holidays['12-25'] = { name: '1. Juledag', type: 'holiday' };
             holidays['12-26'] = { name: '2. Juledag', type: 'holiday' };
-            holidays['12-31'] = { name: 'Nårsaften', type: 'special' };
+            holidays['12-31'] = { name: 'Nytårsaften', type: 'special' };
             
             // Bevægelige helligdage (beregnet ud fra påske)
             const easter = getEasterDate(year);
@@ -450,6 +453,7 @@
             document.getElementById('currentYear').textContent = year;
         }
 
+        // Opret en månedskort — hver uge er en række: [ugenummer][søn..lør]
         function createMonthCard(year, month, holidays) {
             const monthCard = document.createElement('div');
             monthCard.className = 'month-card';
@@ -479,56 +483,51 @@
             const daysGrid = document.createElement('div');
             daysGrid.className = 'days-grid';
 
-            const firstDay = new Date(year, month, 1).getDay();
+            const firstDay = new Date(year, month, 1).getDay(); // 0 = Sun, 6 = Sat
             const daysInMonth = new Date(year, month + 1, 0).getDate();
             const daysInPrevMonth = new Date(year, month, 0).getDate();
 
-            let currentWeek = null;
+            const totalSlots = firstDay + daysInMonth; // number of day cells (Sun..Sat) used
+            const weeks = Math.ceil(totalSlots / 7);
 
-            // Tomme pladser før månedens start
-            for (let i = firstDay - 1; i >= 0; i--) {
+            for (let w = 0; w < weeks; w++) {
+                // Ugenummer — brug søndagen i ugen som reference (kan være i prev/next month)
+                const referenceDay = (w * 7) - firstDay + 1; // day number relative to current month where Sunday falls
+                const referenceDate = new Date(year, month, referenceDay);
                 const weeknumberDiv = document.createElement('div');
                 weeknumberDiv.className = 'weeknumber';
-                const prevDate = new Date(year, month - 1, daysInPrevMonth - i);
-                weeknumberDiv.textContent = getWeekNumber(prevDate);
+                weeknumberDiv.textContent = getWeekNumber(referenceDate);
                 daysGrid.appendChild(weeknumberDiv);
 
-                const dayDiv = createDayDiv(daysInPrevMonth - i, true, month, year, holidays);
-                daysGrid.appendChild(dayDiv);
-            }
+                // Søn..Lør
+                for (let d = 0; d < 7; d++) {
+                    const dayIndexInMonth = w * 7 + d - firstDay + 1; // 1-based day in current month, can be <=0 or >daysInMonth
 
-            // Dage i måneden
-            for (let day = 1; day <= daysInMonth; day++) {
-                const currentDate = new Date(year, month, day);
-                const weekNum = getWeekNumber(currentDate);
-                
-                // Tilføj ugenummer kun én gang pr uge
-                if (currentDate.getDay() === 0 || day === 1) {
-                    const weeknumberDiv = document.createElement('div');
-                    weeknumberDiv.className = 'weeknumber';
-                    weeknumberDiv.textContent = weekNum;
-                    daysGrid.appendChild(weeknumberDiv);
-                } else {
-                    const emptyDiv = document.createElement('div');
-                    daysGrid.appendChild(emptyDiv);
-                }
+                    let cellDay, cellMonth, cellYear, isOtherMonth = false;
 
-                const dayDiv = createDayDiv(day, false, month, year, holidays);
-                daysGrid.appendChild(dayDiv);
-            }
+                    if (dayIndexInMonth <= 0) {
+                        // previous month
+                        isOtherMonth = true;
+                        cellMonth = month - 1;
+                        cellYear = year;
+                        if (cellMonth < 0) { cellMonth = 11; cellYear = year - 1; }
+                        cellDay = daysInPrevMonth + dayIndexInMonth; // since dayIndexInMonth is <=0
+                    } else if (dayIndexInMonth > daysInMonth) {
+                        // next month
+                        isOtherMonth = true;
+                        cellMonth = month + 1;
+                        cellYear = year;
+                        if (cellMonth > 11) { cellMonth = 0; cellYear = year + 1; }
+                        cellDay = dayIndexInMonth - daysInMonth;
+                    } else {
+                        // current month
+                        isOtherMonth = false;
+                        cellDay = dayIndexInMonth;
+                        cellMonth = month;
+                        cellYear = year;
+                    }
 
-            // Tomme pladser efter månedens slutning
-            const totalCells = daysGrid.children.length;
-            const remainingCells = totalCells % 8 === 0 ? 0 : 8 - (totalCells % 8);
-            for (let day = 1; day <= remainingCells; day++) {
-                if (day % 2 === 1) {
-                    const weeknumberDiv = document.createElement('div');
-                    weeknumberDiv.className = 'weeknumber';
-                    const nextDate = new Date(year, month + 1, day);
-                    weeknumberDiv.textContent = getWeekNumber(nextDate);
-                    daysGrid.appendChild(weeknumberDiv);
-                } else {
-                    const dayDiv = createDayDiv(day, true, month, year, holidays);
+                    const dayDiv = createDayDiv(cellDay, cellMonth, cellYear, isOtherMonth, holidays);
                     daysGrid.appendChild(dayDiv);
                 }
             }
@@ -537,7 +536,8 @@
             return monthCard;
         }
 
-        function createDayDiv(day, isOtherMonth, month, year, holidays) {
+        // Skab en enkelt dagcelle. Modtag faktisk måned og år direkte for at undgå forvirring.
+        function createDayDiv(day, actualMonth, actualYear, isOtherMonth, holidays) {
             const dayDiv = document.createElement('div');
             dayDiv.className = 'day';
 
@@ -551,9 +551,8 @@
             }
 
             // Tjek om det er weekend
-            const actualMonth = isOtherMonth ? (month < 11 ? month + 1 : 0) : month;
-            const actualYear = isOtherMonth && month === 0 ? year - 1 : (isOtherMonth && month === 11 ? year + 1 : year);
-            const dayIndex = new Date(actualYear, actualMonth, day).getDay();
+            const dateObj = new Date(actualYear, actualMonth, day);
+            const dayIndex = dateObj.getDay();
             if (dayIndex === 0 || dayIndex === 6) {
                 dayDiv.classList.add('weekend');
             }
@@ -561,14 +560,14 @@
             // Tjek om det er i dag
             const today = new Date();
             if (!isOtherMonth && 
-                year === today.getFullYear() && 
-                month === today.getMonth() && 
+                actualYear === today.getFullYear() && 
+                actualMonth === today.getMonth() && 
                 day === today.getDate()) {
                 dayDiv.classList.add('today');
             }
 
             // Tjek helligdage og mærkedage
-            const dateKey = formatDate(new Date(actualYear, actualMonth, day));
+            const dateKey = formatDate(dateObj);
             if (holidays[dateKey]) {
                 const holiday = holidays[dateKey];
                 dayDiv.classList.add(holiday.type === 'holiday' ? 'holiday' : 'special-day');
@@ -580,10 +579,11 @@
 
                 // Tilføj tooltip
                 dayDiv.addEventListener('mouseenter', (e) => showTooltip(e, holiday.name));
+                dayDiv.addEventListener('mousemove', (e) => moveTooltip(e));
                 dayDiv.addEventListener('mouseleave', hideTooltip);
             }
 
-            // Klik funktion
+            // Klik funktion — tillad valg kun i aktuel måned for nu
             dayDiv.addEventListener('click', function() {
                 if (!isOtherMonth) {
                     selectDate(actualYear, actualMonth, day, this);
@@ -596,9 +596,16 @@
         function showTooltip(event, text) {
             const tooltip = document.getElementById('tooltip');
             tooltip.textContent = text;
-            tooltip.style.left = event.pageX + 10 + 'px';
-            tooltip.style.top = event.pageY - 30 + 'px';
+            moveTooltip(event);
             tooltip.classList.add('show');
+        }
+
+        function moveTooltip(event) {
+            const tooltip = document.getElementById('tooltip');
+            const offsetX = 10;
+            const offsetY = -30;
+            tooltip.style.left = (event.pageX + offsetX) + 'px';
+            tooltip.style.top = (event.pageY + offsetY) + 'px';
         }
 
         function hideTooltip() {
